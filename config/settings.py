@@ -10,9 +10,29 @@ load_dotenv(BASE_DIR / '.env')
 
 SECRET_KEY = os.environ.get('SECRET_KEY', 'insecure-default-change-in-prod-1234567890')
 DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 't')
-ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '*').split(',') if h.strip()]
 
-CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+
+def _clean_host(value):
+    """Accepts 'https://app.onrender.com/', quoted values, etc. and returns the bare host name."""
+    value = value.strip().strip('"\'')
+    for prefix in ('https://', 'http://'):
+        if value.startswith(prefix):
+            value = value[len(prefix):]
+    return value.split('/')[0].strip()
+
+
+ALLOWED_HOSTS = [_clean_host(h) for h in os.environ.get('ALLOWED_HOSTS', '*').split(',') if _clean_host(h)]
+
+# Render supplies the service's public host name automatically - always allow it.
+_render_host = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()
+if _render_host and _render_host not in ALLOWED_HOSTS and '*' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
+
+CSRF_TRUSTED_ORIGINS = [o.strip().strip('"\'').rstrip('/') for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+if os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
+    _origin = 'https://' + os.environ['RENDER_EXTERNAL_HOSTNAME'].strip()
+    if _origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_origin)
 
 INSTALLED_APPS = [
     'django.contrib.admin',
