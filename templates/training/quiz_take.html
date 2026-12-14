@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Quiz: {{ quiz.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="text-white mb-0"><i class="bi bi-patch-question me-2 text-primary"></i>{{ quiz.title }}</h2>
+                <p class="text-muted small mb-0">Passing Threshold: {{ quiz.passing_score }}% &bull; Attempt: {{ attempts_count|add:1 }} of {{ quiz.max_attempts }}</p>
+            </div>
+            <a href="{% url 'awareness:content_detail' quiz.content.pk %}" class="btn btn-sm btn-outline-secondary">Back to Content</a>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            {% for q in questions %}
+            <div class="soc-card p-4 mb-4">
+                <div class="d-flex align-items-start gap-2 mb-3">
+                    <span class="badge bg-primary px-2 py-1">Question {{ forloop.counter }}</span>
+                    <h5 class="text-white mb-0" style="line-height: 1.4;">{{ q.question_text }}</h5>
+                </div>
+
+                <div class="ms-2">
+                    {% for opt in q.options.all %}
+                    <div class="form-check p-3 mb-2 rounded bg-dark border border-secondary">
+                        <input class="form-check-input ms-0 me-3" type="radio" name="question_{{ q.id }}" id="opt_{{ opt.id }}" value="{{ opt.id }}" required>
+                        <label class="form-check-label text-light w-100 cursor-pointer" for="opt_{{ opt.id }}">
+                            {{ opt.option_text }}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="soc-card p-4 text-center">
+                <button type="submit" class="btn btn-success btn-lg px-5">
+                    <i class="bi bi-send-check me-2"></i> Submit Answers for Server Evaluation
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

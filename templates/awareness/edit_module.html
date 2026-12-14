@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block title %}Edit Awareness Module - {{ content.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-pencil-square me-2 text-warning"></i>Edit Awareness Module &amp; Quiz</h2>
+        <p class="text-muted small mb-0">Update training content, passing score, or customize quiz questions.</p>
+    </div>
+    <a href="{% url 'awareness:content_detail' content.pk %}" class="btn btn-outline-secondary">Back to Module</a>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <span><i class="bi bi-journal-text me-2 text-primary"></i>Training Module Content</span>
+                </div>
+                <div class="p-4">
+                    {% for field in form %}
+                    <div class="mb-3">
+                        {% if field.field.widget.input_type == 'checkbox' %}
+                        <div class="form-check">
+                            {{ field }}
+                            <label class="form-check-label text-light" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        </div>
+                        {% else %}
+                        <label class="form-label text-light small">{{ field.label }}</label>
+                        {{ field }}
+                        {% endif %}
+                        {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="soc-card">
+                <div class="soc-card-header">
+                    <span><i class="bi bi-patch-question me-2 text-warning"></i>Quiz Questions</span>
+                    <button type="button" id="addQuestionBtn" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-plus-circle me-1"></i> Add Another Question
+                    </button>
+                </div>
+                <div class="p-4" id="questionsContainer">
+                    {% for q in existing_questions %}
+                    <div class="question-block p-3 mb-3 rounded bg-dark border border-secondary">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-primary q-badge">Question {{ forloop.counter }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 remove-q-btn">Remove</button>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label text-light small">Question Text</label>
+                            <textarea name="q_text" class="form-control form-control-sm" rows="2" required>{{ q.text }}</textarea>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><input type="text" name="opt_a" class="form-control form-control-sm" value="{{ q.opt_a }}" placeholder="Option A" required></div>
+                            <div class="col-6"><input type="text" name="opt_b" class="form-control form-control-sm" value="{{ q.opt_b }}" placeholder="Option B" required></div>
+                            <div class="col-6"><input type="text" name="opt_c" class="form-control form-control-sm" value="{{ q.opt_c }}" placeholder="Option C" required></div>
+                            <div class="col-6"><input type="text" name="opt_d" class="form-control form-control-sm" value="{{ q.opt_d }}" placeholder="Option D" required></div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-4">
+                                <label class="form-label text-light small">Correct Answer</label>
+                                <select name="correct_opt" class="form-select form-select-sm">
+                                    <option value="A" {% if q.correct == 'A' %}selected{% endif %}>Option A</option>
+                                    <option value="B" {% if q.correct == 'B' %}selected{% endif %}>Option B</option>
+                                    <option value="C" {% if q.correct == 'C' %}selected{% endif %}>Option C</option>
+                                    <option value="D" {% if q.correct == 'D' %}selected{% endif %}>Option D</option>
+                                </select>
+                            </div>
+                            <div class="col-8">
+                                <label class="form-label text-light small">Explanation</label>
+                                <input type="text" name="q_explanation" class="form-control form-control-sm" value="{{ q.explanation }}" required>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="p-4 pt-0">
+                    <button type="submit" class="btn btn-warning text-dark w-100 py-2 fw-semibold">
+                        <i class="bi bi-save me-1"></i> Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function bindRemoveButtons() {
+    const container = document.getElementById('questionsContainer');
+    container.querySelectorAll('.remove-q-btn').forEach(btn => {
+        btn.onclick = function() {
+            btn.closest('.question-block').remove();
+            container.querySelectorAll('.q-badge').forEach((b, i) => b.textContent = `Question ${i + 1}`);
+        };
+    });
+}
+bindRemoveButtons();
+
+document.getElementById('addQuestionBtn').addEventListener('click', function() {
+    const container = document.getElementById('questionsContainer');
+    const count = container.querySelectorAll('.question-block').length + 1;
+    const block = document.createElement('div');
+    block.className = 'question-block p-3 mb-3 rounded bg-dark border border-secondary';
+    block.innerHTML = `
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge bg-primary q-badge">Question ${count}</span>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 remove-q-btn">Remove</button>
+        </div>
+        <div class="mb-2">
+            <label class="form-label text-light small">Question Text</label>
+            <textarea name="q_text" class="form-control form-control-sm" rows="2" placeholder="Enter your custom question..." required></textarea>
+        </div>
+        <div class="row g-2 mb-2">
+            <div class="col-6"><input type="text" name="opt_a" class="form-control form-control-sm" placeholder="Option A" required></div>
+            <div class="col-6"><input type="text" name="opt_b" class="form-control form-control-sm" placeholder="Option B" required></div>
+            <div class="col-6"><input type="text" name="opt_c" class="form-control form-control-sm" placeholder="Option C" required></div>
+            <div class="col-6"><input type="text" name="opt_d" class="form-control form-control-sm" placeholder="Option D" required></div>
+        </div>
+        <div class="row g-2">
+            <div class="col-4">
+                <label class="form-label text-light small">Correct Answer</label>
+                <select name="correct_opt" class="form-select form-select-sm">
+                    <option value="A">Option A</option>
+                    <option value="B">Option B</option>
+                    <option value="C">Option C</option>
+                    <option value="D">Option D</option>
+                </select>
+            </div>
+            <div class="col-8">
+                <label class="form-label text-light small">Explanation</label>
+                <input type="text" name="q_explanation" class="form-control form-control-sm" placeholder="Why is this option correct?" required>
+            </div>
+        </div>
+    `;
+    container.appendChild(block);
+    bindRemoveButtons();
+});
+</script>
+{% endblock %}

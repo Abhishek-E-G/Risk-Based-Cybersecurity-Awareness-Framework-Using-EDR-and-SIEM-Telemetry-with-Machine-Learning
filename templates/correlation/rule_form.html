@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} - CyberAware{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="soc-card">
+            <div class="soc-card-header">
+                <span><i class="bi bi-diagram-3 me-2 text-info"></i>{{ title }}</span>
+                <a href="{% url 'correlation:rules' %}" class="btn btn-sm btn-outline-secondary">Back to Rules</a>
+            </div>
+            <div class="p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="mb-3">
+                        {% if field.field.widget.input_type == 'checkbox' %}
+                        <div class="form-check">
+                            {{ field }}
+                            <label class="form-check-label text-light" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        </div>
+                        {% else %}
+                        <label class="form-label text-light small">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<div class="form-text small">{{ field.help_text }}</div>{% endif %}
+                        {% endif %}
+                        {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i class="bi bi-check-circle me-1"></i> Save Correlation Rule
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

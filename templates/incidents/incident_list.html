@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Security Incidents - CyberAware{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-shield-exclamation me-2 text-warning"></i>Security Incidents</h2>
+        <p class="text-muted small mb-0">Correlated multi-event incident cases requiring behavioral risk assessment and awareness interventions.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'analytics:export_incidents' %}?mode={{ mode }}" class="btn btn-outline-secondary">
+            <i class="bi bi-download me-1"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="soc-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-3">
+            <select name="mode" class="form-select form-select-sm bg-dark text-white border-secondary">
+                <option value="">All Sources (Live & Sim)</option>
+                <option value="live" {% if mode == 'live' %}selected{% endif %}>Live Incidents Only</option>
+                <option value="simulated" {% if mode == 'simulated' %}selected{% endif %}>Simulated Incidents Only</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select form-select-sm bg-dark text-white border-secondary">
+                <option value="">All Statuses</option>
+                {% for st_val, st_label in statuses %}
+                <option value="{{ st_val }}" {% if status == st_val %}selected{% endif %}>{{ st_label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="severity" class="form-select form-select-sm bg-dark text-white border-secondary">
+                <option value="">All Severities</option>
+                {% for sev_val, sev_label in severities %}
+                <option value="{{ sev_val }}" {% if severity == sev_val %}selected{% endif %}>{{ sev_label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <input type="text" name="search" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Search incident key, user, rule, host..." value="{{ search }}">
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-filter"></i></button>
+        </div>
+    </form>
+</div>
+
+<!-- Incidents Table -->
+<div class="soc-card">
+    <div class="table-responsive">
+        <table class="table table-soc table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Incident Key</th>
+                    <th>Title</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Correlation Rule</th>
+                    <th>Attributed User</th>
+                    <th>Endpoint</th>
+                    <th>Risk Score</th>
+                    <th>Last Seen</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inc in page_obj %}
+                <tr>
+                    <td>
+                        <strong><a href="{% url 'incidents:detail' inc.pk %}" class="text-info text-decoration-none">{{ inc.incident_key }}</a></strong>
+                        {% if inc.is_simulated %}<span class="badge badge-sim ms-1">SIM</span>{% endif %}
+                    </td>
+                    <td class="text-white">{{ inc.title }}</td>
+                    <td>
+                        <span class="badge {% if inc.severity == 'CRITICAL' %}badge-critical{% elif inc.severity == 'HIGH' %}badge-high{% elif inc.severity == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}">
+                            {{ inc.severity }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if inc.status == 'OPEN' %}<span class="badge bg-danger">Open</span>
+                        {% elif inc.status == 'INVESTIGATING' %}<span class="badge bg-warning text-dark">Investigating</span>
+                        {% elif inc.status == 'RESOLVED' %}<span class="badge bg-success">Resolved</span>
+                        {% else %}<span class="badge bg-secondary">False Pos</span>{% endif %}
+                    </td>
+                    <td><code>{{ inc.correlation_rule }}</code></td>
+                    <td>{{ inc.user.username|default:"Unattributed" }}</td>
+                    <td>{{ inc.endpoint.hostname|default:"N/A" }}</td>
+                    <td>
+                        <span class="fw-bold {% if inc.risk_score >= 75 %}text-danger{% elif inc.risk_score >= 50 %}text-warning{% elif inc.risk_score >= 25 %}text-info{% else %}text-success{% endif %}">
+                            {{ inc.risk_score|floatformat:1 }}
+                        </span>
+                        <small class="text-muted">/100</small>
+                    </td>
+                    <td><small class="text-muted">{{ inc.last_seen|date:"M d, H:i" }}</small></td>
+                    <td>
+                        <a href="{% url 'incidents:detail' inc.pk %}" class="btn btn-sm btn-outline-info">
+                            Investigate
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="10" class="text-center py-5 text-muted">No security incidents found matching filter criteria.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="p-3 border-top border-secondary d-flex justify-content-between align-items-center">
+        <span class="text-muted small">Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        <ul class="pagination pagination-sm mb-0">
+            {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link bg-dark text-white border-secondary" href="?page={{ page_obj.previous_page_number }}&mode={{ mode }}&status={{ status }}&severity={{ severity }}&search={{ search }}">Prev</a></li>
+            {% endif %}
+            <li class="page-item active"><span class="page-link bg-primary border-primary">{{ page_obj.number }}</span></li>
+            {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link bg-dark text-white border-secondary" href="?page={{ page_obj.next_page_number }}&mode={{ mode }}&status={{ status }}&severity={{ severity }}&search={{ search }}">Next</a></li>
+            {% endif %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Delete Category - {{ category.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="soc-card border-danger">
+            <div class="soc-card-header text-danger">
+                <span><i class="bi bi-trash me-2"></i>Confirm Category Deletion</span>
+                <a href="{% url 'awareness:category_list' %}" class="btn btn-sm btn-outline-secondary">Cancel</a>
+            </div>
+            <div class="p-4">
+                <p class="text-light">
+                    Are you sure you want to permanently delete the category:
+                    <strong class="text-white">{{ category.name }}</strong> (<code>{{ category.slug }}</code>)?
+                </p>
+                <p class="text-warning small mb-4">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    Deleting this category will also delete all <strong>{{ category.contents.count }}</strong> training module(s) inside it.
+                </p>
+                <form method="post" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash me-1"></i> Yes, Delete Category
+                    </button>
+                    <a href="{% url 'awareness:category_list' %}" class="btn btn-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

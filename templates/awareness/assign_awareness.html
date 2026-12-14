@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Proactive Awareness Assignment - CyberAware{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="soc-card">
+            <div class="soc-card-header">
+                <span><i class="bi bi-send-check me-2 text-primary"></i>Assign Proactive Cybersecurity Training</span>
+                <a href="{% url 'awareness:dashboard' %}?view=all" class="btn btn-sm btn-outline-secondary">Back to Awareness</a>
+            </div>
+            <div class="p-4">
+                <p class="text-muted small mb-4">
+                    Proactively send awareness training modules to any user <strong>before</strong> they accumulate high-risk incidents, or assign targeted remediation to medium/high-risk users.
+                </p>
+                <form method="post">
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label class="form-label text-light">{{ form.user.label }}</label>
+                        {{ form.user }}
+                        <div class="form-text small">{{ form.user.help_text }}</div>
+                        {% if form.user.errors %}<div class="text-danger small">{{ form.user.errors }}</div>{% endif %}
+                    </div>
+                    <div class="mb-3 form-check">
+                        {{ form.assign_to_all }}
+                        <label class="form-check-label text-light" for="{{ form.assign_to_all.id_for_label }}">
+                            {{ form.assign_to_all.label }}
+                        </label>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-light">{{ form.content.label }}</label>
+                        {{ form.content }}
+                        {% if form.content.errors %}<div class="text-danger small">{{ form.content.errors }}</div>{% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-light">{{ form.assignment_reason.label }}</label>
+                        {{ form.assignment_reason }}
+                        {% if form.assignment_reason.errors %}<div class="text-danger small">{{ form.assignment_reason.errors }}</div>{% endif %}
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label text-light">{{ form.due_days.label }}</label>
+                        {{ form.due_days }}
+                        {% if form.due_days.errors %}<div class="text-danger small">{{ form.due_days.errors }}</div>{% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-send me-1"></i> Send Awareness Assignment
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

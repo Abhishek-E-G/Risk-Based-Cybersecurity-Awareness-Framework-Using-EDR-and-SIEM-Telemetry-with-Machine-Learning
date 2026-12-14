@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}User Management - CyberAware{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-people me-2"></i>User & Role Management</h2>
+        <p class="text-muted small mb-0">Manage registered enterprise identities, security roles, and departmental mappings.</p>
+    </div>
+    <a href="{% url 'accounts:user_create' %}" class="btn btn-primary">
+        <i class="bi bi-person-plus me-1"></i> Register New User
+    </a>
+</div>
+
+<div class="soc-card">
+    <div class="table-responsive">
+        <table class="table table-soc table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Role Clearance</th>
+                    <th>Department</th>
+                    <th>Active</th>
+                    <th>Date Registered</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td><strong>{{ u.username }}</strong></td>
+                    <td>{{ u.get_full_name|default:"-" }}</td>
+                    <td>{{ u.email }}</td>
+                    <td>
+                        {% if u.role == 'SUPER_ADMIN' %}<span class="badge bg-danger">{{ u.get_role_display }}</span>
+                        {% elif u.role == 'SECURITY_ADMIN' %}<span class="badge bg-warning text-dark">{{ u.get_role_display }}</span>
+                        {% elif u.role == 'SECURITY_ANALYST' %}<span class="badge bg-info text-dark">{{ u.get_role_display }}</span>
+                        {% else %}<span class="badge bg-secondary">{{ u.get_role_display }}</span>{% endif %}
+                    </td>
+                    <td>{{ u.department.name|default:"-" }}</td>
+                    <td>
+                        {% if u.is_active %}<span class="text-success"><i class="bi bi-check-circle-fill"></i></span>
+                        {% else %}<span class="text-danger"><i class="bi bi-x-circle-fill"></i></span>{% endif %}
+                    </td>
+                    <td>{{ u.date_joined|date:"M d, Y" }}</td>
+                    <td>
+                        <a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-sm btn-outline-light">
+                            <i class="bi bi-pencil"></i> Edit
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No users registered.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

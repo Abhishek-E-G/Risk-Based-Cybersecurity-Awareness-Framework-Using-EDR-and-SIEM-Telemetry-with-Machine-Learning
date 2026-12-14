@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Risk Assessment Detail{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-shield-check me-2 text-danger"></i>Risk Assessment Details</h2>
+        <p class="text-muted small mb-0">Assessed: {{ assessment.assessed_at|date:"Y-m-d H:i:s" }} &bull; Target: {{ assessment.user.username|default:assessment.endpoint.hostname }}</p>
+    </div>
+    <a href="{% url 'risk_engine:dashboard' %}" class="btn btn-secondary">Back to Risk Dashboard</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="soc-card h-100 p-4">
+            <h5 class="text-white mb-3">Scoring Evaluation Breakdown</h5>
+            <table class="table table-sm table-soc">
+                <tbody>
+                    <tr><td class="text-muted">Target User</td><td><strong>{{ assessment.user.username|default:"N/A" }}</strong></td></tr>
+                    <tr><td class="text-muted">Target Endpoint</td><td>{{ assessment.endpoint.hostname|default:"N/A" }}</td></tr>
+                    <tr><td class="text-muted">Risk Score</td><td><span class="fs-4 fw-bold {% if assessment.risk_score >= 75 %}text-danger{% elif assessment.risk_score >= 50 %}text-warning{% elif assessment.risk_score >= 25 %}text-info{% else %}text-success{% endif %}">{{ assessment.risk_score|floatformat:1 }}</span> / 100</td></tr>
+                    <tr><td class="text-muted">Assigned Risk Band</td><td><span class="badge {% if assessment.risk_level == 'CRITICAL' %}badge-critical{% elif assessment.risk_level == 'HIGH' %}badge-high{% elif assessment.risk_level == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %} fs-6">{{ assessment.risk_level }}</span></td></tr>
+                    <tr><td class="text-muted">Rule Score Component</td><td>{{ assessment.rule_score|floatformat:1 }} / 100</td></tr>
+                    <tr><td class="text-muted">ML Anomaly Component</td><td>{{ assessment.ml_anomaly_score|default:"None (Rule Only Mode)" }}</td></tr>
+                    <tr><td class="text-muted">Assessment Strategy</td><td><span class="badge bg-primary">{{ assessment.get_assessment_method_display }}</span></td></tr>
+                    <tr><td class="text-muted">Model Version Reference</td><td><code>{{ assessment.model_version|default:"None" }}</code></td></tr>
+                </tbody>
+            </table>
+
+            <h6 class="text-white mt-4 mb-2">Transparent Decision Explanation</h6>
+            <div class="p-3 bg-dark rounded border border-secondary text-info small">
+                {{ assessment.explanation }}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="soc-card h-100 p-4">
+            <h5 class="text-white mb-3">Attributed Risk Factors</h5>
+            {% for f in factors %}
+            <div class="p-3 mb-2 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-white fw-bold">{{ f.factor_name }}</div>
+                    <div class="text-muted small">{{ f.description }}</div>
+                    <div class="text-muted small mt-1">Ref: <code>{{ f.evidence_reference }}</code></div>
+                </div>
+                <span class="badge bg-danger fs-6">+{{ f.contribution|floatformat:1 }} pts</span>
+            </div>
+            {% empty %}
+            <p class="text-muted text-center py-4">No risk factors recorded for this assessment.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Manage Awareness Categories - CyberAware{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-tags me-2 text-info"></i>Awareness Categories</h2>
+        <p class="text-muted small mb-0">Add, edit, enable/disable, or delete cybersecurity awareness curriculum categories.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'awareness:category_create' %}" class="btn btn-success">
+            <i class="bi bi-plus-circle me-1"></i> Add Category
+        </a>
+        <a href="{% url 'awareness:dashboard' %}" class="btn btn-outline-secondary">Back to Awareness Center</a>
+    </div>
+</div>
+
+<div class="soc-card">
+    <div class="table-responsive">
+        <table class="table table-soc table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Category Name</th>
+                    <th>Slug</th>
+                    <th>Description</th>
+                    <th>Modules</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cat in categories %}
+                <tr>
+                    <td><strong class="text-white">{{ cat.name }}</strong></td>
+                    <td><code>{{ cat.slug }}</code></td>
+                    <td class="small text-muted">{{ cat.description|truncatewords:14 }}</td>
+                    <td><span class="badge bg-primary">{{ cat.contents.count }}</span></td>
+                    <td>
+                        {% if cat.enabled %}
+                        <span class="badge bg-success">Enabled</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Disabled</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{% url 'awareness:category_edit' cat.pk %}" class="btn btn-sm btn-outline-warning">
+                                <i class="bi bi-pencil me-1"></i> Edit
+                            </a>
+                            <a href="{% url 'awareness:category_delete' cat.pk %}" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash me-1"></i> Delete
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">No awareness categories found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+{% block title %}SOC Executive Dashboard - CyberAware{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-shield-check text-primary me-2"></i>Security Operations Executive Dashboard</h2>
+        <p class="text-muted small mb-0">Unified Telemetry, Event Correlation, Hybrid Machine-Learning Risk, and Cybersecurity Awareness Metrics.</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% comment %} Research Analytics hidden (see RESEARCH_PAGE_ENABLED in analytics/views.py)
+        <a href="{% url 'analytics:research' %}" class="btn btn-primary">
+            <i class="bi bi-graph-up-arrow me-1"></i> Research Analytics
+        </a>
+{% endcomment %}
+    </div>
+</div>
+
+<!-- Primary Metric Cards Row -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-2 col-md-4 col-sm-6">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">Total Users</div>
+            <div class="soc-stat-val text-white mt-2">{{ total_users }}</div>
+            <div class="text-muted small mt-1">Enterprise Directory</div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">Monitored Endpoints</div>
+            <div class="soc-stat-val text-info mt-2">{{ total_endpoints }}</div>
+            <div class="text-muted small mt-1">
+                <span class="text-success fw-bold">{{ reporting_endpoints }}</span> Reporting (30m)
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">Events Processed</div>
+            <div class="soc-stat-val text-primary mt-2">{{ total_events }}</div>
+            <div class="text-muted small mt-1">Normalized Stream</div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">Open Incidents</div>
+            <div class="soc-stat-val text-danger mt-2">{{ open_incidents }}</div>
+            <div class="text-muted small mt-1">Under Active Review</div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">High-Risk Entities</div>
+            <div class="soc-stat-val text-warning mt-2">{{ critical_high_risks }}</div>
+            <div class="text-muted small mt-1">Users / Hosts (Score >= 50)</div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">Awareness Completion</div>
+            <div class="soc-stat-val text-success mt-2">{{ completion_rate }}%</div>
+            <div class="text-muted small mt-1">{{ completed_assignments }} / {{ total_assignments }} Assigned</div>
+        </div>
+    </div>
+</div>
+
+<!-- SIEM Integration Health Banner -->
+<div class="soc-card p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-3">
+            <i class="bi bi-server text-info fs-3"></i>
+            <div>
+                <span class="text-white fw-bold">Primary SIEM / Wazuh Integration:</span>
+                <span class="text-light ms-1">{{ primary_siem.display_name|default:"Wazuh Manager (Default Cluster)" }}</span>
+                <div class="text-muted small">
+                    Last Sync: {{ primary_siem.last_successful_sync|date:"M d, Y H:i:s"|default:"Active via Lab Forwarding / Simulation" }} &bull;
+                    Status: <span class="badge {% if primary_siem.connection_status == 'CONNECTED' %}bg-success{% else %}bg-secondary{% endif %}">{{ primary_siem.get_connection_status_display|default:"Ready" }}</span>
+                </div>
+            </div>
+        </div>
+        <a href="{% url 'integrations:list' %}" class="btn btn-sm btn-outline-light">Manage SIEM Connections</a>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="soc-card h-100 p-4">
+            <h5 class="text-white mb-3"><i class="bi bi-pie-chart text-warning me-2"></i>Incident Severity Distribution</h5>
+            <div style="height: 240px; position: relative;">
+                <canvas id="severityChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="soc-card h-100 p-4">
+            <h5 class="text-white mb-3"><i class="bi bi-shield-shaded text-danger me-2"></i>Evaluated Risk Levels</h5>
+            <div style="height: 240px; position: relative;">
+                <canvas id="riskChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="soc-card h-100 p-4">
+            <h5 class="text-white mb-3"><i class="bi bi-bar-chart text-info me-2"></i>Top Detection Categories</h5>
+            <div style="height: 240px; position: relative;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Risk Watchlist & Proactive Training -->
+<div class="soc-card mb-4">
+    <div class="soc-card-header">
+        <span><i class="bi bi-person-exclamation text-danger me-2"></i>User Risk Watchlist &amp; Proactive Intervention</span>
+        <a href="{% url 'awareness:assign' %}" class="btn btn-sm btn-primary">
+            <i class="bi bi-send-check me-1"></i> Send Proactive Training
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-soc table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Department</th>
+                    <th>Latest Risk Score</th>
+                    <th>Risk Level</th>
+                    <th>Open Incidents</th>
+                    <th>Pending Training</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in user_risk_watchlist %}
+                <tr>
+                    <td><strong>{{ item.user.username }}</strong></td>
+                    <td>{{ item.user.department.name|default:"-" }}</td>
+                    <td>
+                        <span class="fw-bold {% if item.risk_score >= 75 %}text-danger{% elif item.risk_score >= 50 %}text-warning{% elif item.risk_score >= 25 %}text-info{% else %}text-success{% endif %}">
+                            {{ item.risk_score|floatformat:1 }}
+                        </span>
+                        <small class="text-muted">/100</small>
+                    </td>
+                    <td>
+                        <span class="badge {% if item.risk_level == 'CRITICAL' %}badge-critical{% elif item.risk_level == 'HIGH' %}badge-high{% elif item.risk_level == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}">
+                            {{ item.risk_level }}
+                        </span>
+                    </td>
+                    <td>{{ item.open_incidents }}</td>
+                    <td>{{ item.pending_training }}</td>
+                    <td>
+                        <a href="{% url 'awareness:assign' %}?user={{ item.user.pk }}" class="btn btn-sm btn-outline-info">
+                            <i class="bi bi-mortarboard me-1"></i> Assign Training
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">No users found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Recent Security Incidents Table -->
+<div class="soc-card mb-4">
+    <div class="soc-card-header">
+        <span><i class="bi bi-exclamation-triangle text-warning me-2"></i>Recent Security Incidents</span>
+        <a href="{% url 'incidents:list' %}" class="btn btn-sm btn-outline-secondary">View All Incidents</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-soc table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Key</th>
+                    <th>Title</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Attributed User</th>
+                    <th>Host</th>
+                    <th>Risk Score</th>
+                    <th>Last Seen</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inc in recent_incidents %}
+                <tr>
+                    <td>
+                        <a href="{% url 'incidents:detail' inc.pk %}" class="fw-bold text-info text-decoration-none">
+                            {{ inc.incident_key }}
+                        </a>
+                        {% if inc.is_simulated %}<span class="badge badge-sim ms-1">SIM</span>{% endif %}
+                    </td>
+                    <td class="text-white">{{ inc.title }}</td>
+                    <td>
+                        <span class="badge {% if inc.severity == 'CRITICAL' %}badge-critical{% elif inc.severity == 'HIGH' %}badge-high{% elif inc.severity == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}">
+                            {{ inc.severity }}
+                        </span>
+                    </td>
+                    <td><span class="badge bg-secondary">{{ inc.get_status_display }}</span></td>
+                    <td>{{ inc.user.username|default:"Unattributed" }}</td>
+                    <td>{{ inc.endpoint.hostname|default:"-" }}</td>
+                    <td>
+                        <span class="fw-bold {% if inc.risk_score >= 75 %}text-danger{% elif inc.risk_score >= 50 %}text-warning{% elif inc.risk_score >= 25 %}text-info{% else %}text-success{% endif %}">
+                            {{ inc.risk_score|floatformat:1 }}
+                        </span>
+                        <small class="text-muted">/100</small>
+                    </td>
+                    <td><small class="text-muted">{{ inc.last_seen|date:"H:i:s" }}</small></td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No security incidents recorded.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 1. Severity Distribution
+    const sevCtx = document.getElementById('severityChart');
+    if (sevCtx) {
+        new Chart(sevCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Critical', 'High', 'Medium', 'Low'],
+                datasets: [{
+                    data: [
+                        {{ severity_data.CRITICAL|default:0 }},
+                        {{ severity_data.HIGH|default:0 }},
+                        {{ severity_data.MEDIUM|default:0 }},
+                        {{ severity_data.LOW|default:0 }}
+                    ],
+                    backgroundColor: ['#ef4444', '#f97316', '#eab308', '#38bdf8'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } }
+            }
+        });
+    }
+
+    // 2. Risk Level Distribution
+    const riskCtx = document.getElementById('riskChart');
+    if (riskCtx) {
+        new Chart(riskCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Critical (75-100)', 'High (50-74)', 'Medium (25-49)', 'Low (0-24)'],
+                datasets: [{
+                    data: [
+                        {{ risk_data.CRITICAL|default:0 }},
+                        {{ risk_data.HIGH|default:0 }},
+                        {{ risk_data.MEDIUM|default:0 }},
+                        {{ risk_data.LOW|default:0 }}
+                    ],
+                    backgroundColor: ['#dc2626', '#ea580c', '#ca8a04', '#16a34a'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } }
+            }
+        });
+    }
+
+    // 3. Category Breakdown
+    const catCtx = document.getElementById('categoryChart');
+    if (catCtx) {
+        const catLabels = [{% for c in category_qs %}"{{ c.event_category }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+        const catCounts = [{% for c in category_qs %}{{ c.count }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        new Chart(catCtx, {
+            type: 'bar',
+            data: {
+                labels: catLabels.length ? catLabels : ['No Data'],
+                datasets: [{
+                    label: 'Event Count',
+                    data: catCounts.length ? catCounts : [0],
+                    backgroundColor: '#3b82f6'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                    y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+</script>
+{% endblock %}
+

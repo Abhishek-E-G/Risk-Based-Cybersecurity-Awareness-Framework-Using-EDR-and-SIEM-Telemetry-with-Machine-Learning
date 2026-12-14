@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% block title %}Risk Engine Dashboard - CyberAware{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-shield-slash me-2 text-danger"></i>Risk Engine Dashboard</h2>
+        <p class="text-muted small mb-0">Multi-perspective hybrid risk scoring: rule-based factor aggregation combined with ML anomaly detection.</p>
+    </div>
+    <a href="{% url 'analytics:export_risk' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-download me-1"></i> Export Risk CSV
+    </a>
+</div>
+
+<!-- Risk Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="soc-card p-3">
+            <div class="soc-stat-label">Critical Risk Entities</div>
+            <div class="soc-stat-val text-danger mt-2">{{ level_counts.CRITICAL }}</div>
+            <div class="text-muted small mt-1">Score Band: 75 &ndash; 100</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="soc-card p-3">
+            <div class="soc-stat-label">High Risk Entities</div>
+            <div class="soc-stat-val text-warning mt-2">{{ level_counts.HIGH }}</div>
+            <div class="text-muted small mt-1">Score Band: 50 &ndash; 74</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="soc-card p-3">
+            <div class="soc-stat-label">Medium Risk Entities</div>
+            <div class="soc-stat-val text-info mt-2">{{ level_counts.MEDIUM }}</div>
+            <div class="text-muted small mt-1">Score Band: 25 &ndash; 49</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="soc-card p-3">
+            <div class="soc-stat-label">Low Risk Entities</div>
+            <div class="soc-stat-val text-success mt-2">{{ level_counts.LOW }}</div>
+            <div class="text-muted small mt-1">Score Band: 0 &ndash; 24</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Top Contributing Factors -->
+    <div class="col-lg-6">
+        <div class="soc-card h-100 p-4">
+            <h5 class="text-white mb-3"><i class="bi bi-pie-chart me-2 text-danger"></i>Top Contributing Risk Factors</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-soc">
+                    <thead>
+                        <tr>
+                            <th>Factor Name</th>
+                            <th>Occurrences</th>
+                            <th>Avg Contribution</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tf in top_factors %}
+                        <tr>
+                            <td><strong>{{ tf.factor_name }}</strong></td>
+                            <td>{{ tf.count }}</td>
+                            <td><span class="text-warning">+{{ tf.avg_contribution|floatformat:1 }} pts</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="text-muted text-center py-3">No risk factors evaluated yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scoring Methods Comparison -->
+    <div class="col-lg-6">
+        <div class="soc-card h-100 p-4">
+            <h5 class="text-white mb-3"><i class="bi bi-cpu me-2 text-primary"></i>Assessment Method Distribution</h5>
+            <div class="d-flex justify-content-around text-center py-4">
+                <div>
+                    <div class="display-6 text-primary fw-bold">{{ method_counts.HYBRID }}</div>
+                    <div class="text-muted small mt-1">Hybrid (Rule + ML)</div>
+                </div>
+                <div>
+                    <div class="display-6 text-info fw-bold">{{ method_counts.RULE_ONLY }}</div>
+                    <div class="text-muted small mt-1">Rule-Based Only</div>
+                </div>
+                <div>
+                    <div class="display-6 text-success fw-bold">{{ method_counts.ML_ONLY }}</div>
+                    <div class="text-muted small mt-1">ML Anomaly Only</div>
+                </div>
+            </div>
+            <p class="text-muted small mb-0">
+                <i class="bi bi-info-circle me-1"></i>
+                Hybrid risk scores balance deterministic detection rules (alpha=0.65) with unsupervised Isolation Forest behavioral anomaly signals (beta=0.35).
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Historical Assessments Table -->
+<div class="soc-card">
+    <div class="soc-card-header">
+        <span><i class="bi bi-clock-history me-2"></i>Historical Risk Assessment Stream</span>
+        <span class="badge bg-secondary">{{ total_assessments }} Records</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-soc table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Assessed At</th>
+                    <th>Target User</th>
+                    <th>Endpoint</th>
+                    <th>Risk Score</th>
+                    <th>Level</th>
+                    <th>Rule Score</th>
+                    <th>ML Anomaly</th>
+                    <th>Method</th>
+                    <th>Explanation</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in page_obj %}
+                <tr>
+                    <td><small class="text-muted">{{ r.assessed_at|date:"M d, H:i:s" }}</small></td>
+                    <td><strong>{{ r.user.username|default:"N/A" }}</strong></td>
+                    <td>{{ r.endpoint.hostname|default:"N/A" }}</td>
+                    <td>
+                        <span class="fw-bold {% if r.risk_score >= 75 %}text-danger{% elif r.risk_score >= 50 %}text-warning{% elif r.risk_score >= 25 %}text-info{% else %}text-success{% endif %}">
+                            {{ r.risk_score|floatformat:1 }}
+                        </span>
+                        <small class="text-muted">/100</small>
+                    </td>
+                    <td>
+                        <span class="badge {% if r.risk_level == 'CRITICAL' %}badge-critical{% elif r.risk_level == 'HIGH' %}badge-high{% elif r.risk_level == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}">
+                            {{ r.risk_level }}
+                        </span>
+                    </td>
+                    <td>{{ r.rule_score|floatformat:1 }}</td>
+                    <td>{{ r.ml_anomaly_score|default:"-" }}</td>
+                    <td><span class="badge bg-dark border border-secondary">{{ r.get_assessment_method_display }}</span></td>
+                    <td class="small text-truncate" style="max-width: 250px;">{{ r.explanation }}</td>
+                    <td>
+                        <a href="{% url 'risk_engine:detail' r.pk %}" class="btn btn-sm btn-outline-info py-0 px-2">
+                            <i class="bi bi-search"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="10" class="text-center py-5 text-muted">No historical risk assessments generated yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="p-3 border-top border-secondary d-flex justify-content-between align-items-center">
+        <span class="text-muted small">Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        <ul class="pagination pagination-sm mb-0">
+            {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link bg-dark text-white border-secondary" href="?page={{ page_obj.previous_page_number }}">Prev</a></li>
+            {% endif %}
+            <li class="page-item active"><span class="page-link bg-primary border-primary">{{ page_obj.number }}</span></li>
+            {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link bg-dark text-white border-secondary" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+            {% endif %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

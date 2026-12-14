@@ -1,0 +1,153 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SOC Awareness & Risk Framework{% endblock %}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Custom SOC Theme -->
+    <link href="{% static 'css/soc.css' %}?v=3" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Top Navigation -->
+    <nav class="navbar navbar-expand-lg soc-navbar px-3">
+        <div class="container-fluid">
+            <a class="navbar-brand text-white fw-bold d-flex align-items-center" href="{% url 'analytics:dashboard' %}">
+                <i class="bi bi-shield-check text-primary me-2 fs-4"></i>
+                <span>CyberAware <small class="text-info fs-6 fw-normal">EDR-SIEM-ML Framework</small></span>
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <!-- Mode Badge -->
+                <span class="badge bg-secondary border border-light py-2 px-3">
+                    <span class="pulse-online me-1"></span> Live & Research Simulation Ready
+                </span>
+                {% if user.is_authenticated %}
+                <div class="dropdown">
+                    <button class="btn btn-outline-light btn-sm dropdown-toggle d-flex align-items-center" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle me-2"></i>
+                        <span>{{ user.username }}</span>
+                        <span class="badge bg-primary ms-2">{{ user.get_role_display }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark">
+                        <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+                        {% if is_normal_user %}
+                        <li><a class="dropdown-item" href="{% url 'awareness:dashboard' %}"><i class="bi bi-mortarboard me-2"></i>My Awareness</a></li>
+                        {% endif %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+                    </ul>
+                </div>
+                {% else %}
+                <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-sm">Sign In</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            {% if user.is_authenticated %}
+            <!-- Left Sidebar Navigation -->
+            <div class="col-md-3 col-lg-2 soc-sidebar p-3">
+                <div class="soc-stat-label mb-2 px-2">Dashboards</div>
+                <nav class="nav flex-column mb-3">
+                    {% if is_security_admin %}
+                    <a class="nav-link {% if request.resolver_match.view_name == 'analytics:admin_dashboard' %}active{% endif %}" href="{% url 'analytics:admin_dashboard' %}">
+                        <i class="bi bi-speedometer2 me-2"></i> SOC Admin
+                    </a>
+                    {% endif %}
+                    {% if is_security_staff %}
+                    <a class="nav-link {% if request.resolver_match.view_name == 'analytics:analyst_dashboard' %}active{% endif %}" href="{% url 'analytics:analyst_dashboard' %}">
+                        <i class="bi bi-terminal me-2"></i> Analyst SOC
+                    </a>
+                    {% endif %}
+                    <a class="nav-link {% if request.resolver_match.app_name == 'awareness' and not is_all_view %}active{% endif %}" href="{% url 'awareness:dashboard' %}">
+                        <i class="bi bi-mortarboard me-2"></i> Awareness Center
+                    </a>
+                    {% comment %} Research Analytics link hidden (see RESEARCH_PAGE_ENABLED in analytics/views.py)
+                    {% if is_security_staff %}
+                    <a class="nav-link" href="{% url 'analytics:research' %}">
+                        <i class="bi bi-graph-up-arrow me-2"></i> Research Analytics
+                    </a>
+                    {% endif %}
+                    {% endcomment %}
+                </nav>
+
+                {% if is_security_staff %}
+                <div class="soc-stat-label mb-2 px-2">Operations & Telemetry</div>
+                <nav class="nav flex-column mb-3">
+                    <a class="nav-link {% if request.resolver_match.app_name == 'incidents' %}active{% endif %}" href="{% url 'incidents:list' %}">
+                        <i class="bi bi-exclamation-triangle me-2 text-warning"></i> Incidents
+                    </a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'telemetry' %}active{% endif %}" href="{% url 'telemetry:list' %}">
+                        <i class="bi bi-activity me-2 text-info"></i> Security Events
+                    </a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'endpoints' %}active{% endif %}" href="{% url 'endpoints:list' %}">
+                        <i class="bi bi-display me-2 text-primary"></i> Monitored Endpoints
+                    </a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'risk_engine' %}active{% endif %}" href="{% url 'risk_engine:dashboard' %}">
+                        <i class="bi bi-shield-slash me-2 text-danger"></i> Risk Engine
+                    </a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'ml_engine' %}active{% endif %}" href="{% url 'ml_engine:dashboard' %}">
+                        <i class="bi bi-cpu me-2 text-success"></i> ML Anomaly Pipeline
+                    </a>
+                    {% if is_security_admin %}
+                    <a class="nav-link {% if request.resolver_match.app_name == 'correlation' %}active{% endif %}" href="{% url 'correlation:rules' %}">
+                        <i class="bi bi-diagram-3 me-2"></i> Correlation Rules
+                    </a>
+                    {% endif %}
+                </nav>
+                {% endif %}
+
+                {% if is_security_admin %}
+                <div class="soc-stat-label mb-2 px-2">Administration</div>
+                <nav class="nav flex-column mb-3">
+                    <a class="nav-link {% if request.resolver_match.app_name == 'integrations' %}active{% endif %}" href="{% url 'integrations:list' %}">
+                        <i class="bi bi-plug me-2"></i> Wazuh / SIEM
+                    </a>
+                    <a class="nav-link {% if request.resolver_match.view_name == 'accounts:user_list' %}active{% endif %}" href="{% url 'accounts:user_list' %}">
+                        <i class="bi bi-people me-2"></i> Users & Roles
+                    </a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'audit' %}active{% endif %}" href="{% url 'audit:list' %}">
+                        <i class="bi bi-card-checklist me-2"></i> Audit Logs
+                    </a>
+                </nav>
+                {% endif %}
+            </div>
+            <!-- Main Content Area -->
+            <div class="col-md-9 col-lg-10 p-4">
+            {% else %}
+            <!-- Full Width when not authenticated -->
+            <div class="col-12 p-4">
+            {% endif %}
+
+                <!-- Flash Messages -->
+                {% if messages %}
+                <div class="mb-3">
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
+

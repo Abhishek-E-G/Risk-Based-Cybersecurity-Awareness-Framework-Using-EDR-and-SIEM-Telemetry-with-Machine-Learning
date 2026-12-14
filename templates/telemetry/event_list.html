@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}Security Events - CyberAware{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-activity me-2 text-info"></i>Normalized Security Events</h2>
+        <p class="text-muted small mb-0">Unified telemetry stream from Wazuh alerts, Sysmon logs, and research simulations.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'analytics:export_events' %}?mode={{ mode }}" class="btn btn-outline-secondary">
+            <i class="bi bi-download me-1"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="soc-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <!-- Live vs Simulation Mode Filter -->
+        <div class="col-md-3">
+            <select name="mode" class="form-select form-select-sm bg-dark text-white border-secondary">
+                <option value="">All Data Sources (Live & Sim)</option>
+                <option value="live" {% if mode == 'live' %}selected{% endif %}>Live Telemetry Only</option>
+                <option value="simulated" {% if mode == 'simulated' %}selected{% endif %}>Simulation Suite Only</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="category" class="form-select form-select-sm bg-dark text-white border-secondary">
+                <option value="">All Categories</option>
+                {% for cat_val, cat_label in categories %}
+                <option value="{{ cat_val }}" {% if category == cat_val %}selected{% endif %}>{{ cat_label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="severity" class="form-select form-select-sm bg-dark text-white border-secondary">
+                <option value="">All Severities</option>
+                {% for sev_val, sev_label in severities %}
+                <option value="{{ sev_val }}" {% if severity == sev_val %}selected{% endif %}>{{ sev_label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <input type="text" name="search" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Search user, host, process, URL..." value="{{ search }}">
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-filter"></i></button>
+        </div>
+    </form>
+</div>
+
+<!-- Events Table -->
+<div class="soc-card">
+    <div class="table-responsive">
+        <table class="table table-soc table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Source</th>
+                    <th>Event Type</th>
+                    <th>Category</th>
+                    <th>Severity</th>
+                    <th>User</th>
+                    <th>Endpoint</th>
+                    <th>Evidence / Detail</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ev in page_obj %}
+                <tr>
+                    <td><small class="text-muted">{{ ev.event_timestamp|date:"M d, H:i:s" }}</small></td>
+                    <td>
+                        {% if ev.is_simulated %}
+                            <span class="badge badge-sim">SIMULATION</span>
+                        {% else %}
+                            <span class="badge badge-live">{{ ev.source_type }}</span>
+                        {% endif %}
+                    </td>
+                    <td><code>{{ ev.event_type }}</code></td>
+                    <td>{{ ev.get_event_category_display }}</td>
+                    <td>
+                        <span class="badge {% if ev.severity == 'CRITICAL' %}badge-critical{% elif ev.severity == 'HIGH' %}badge-high{% elif ev.severity == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}">
+                            {{ ev.severity }}
+                        </span>
+                    </td>
+                    <td>{{ ev.username|default:"-" }}</td>
+                    <td>{{ ev.endpoint.hostname|default:"-" }}</td>
+                    <td class="small text-truncate" style="max-width: 200px;">
+                        {{ ev.process_name|default:ev.url|default:ev.file_path|default:ev.source_event_id }}
+                    </td>
+                    <td>
+                        <a href="{% url 'telemetry:detail' ev.pk %}" class="btn btn-sm btn-outline-info py-0 px-2">
+                            <i class="bi bi-search"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9" class="text-center py-5 text-muted">No security events match the current filter criteria.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="p-3 border-top border-secondary d-flex justify-content-between align-items-center">
+        <span class="text-muted small">Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        <ul class="pagination pagination-sm mb-0">
+            {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link bg-dark text-white border-secondary" href="?page={{ page_obj.previous_page_number }}&mode={{ mode }}&category={{ category }}&severity={{ severity }}&search={{ search }}">Prev</a></li>
+            {% endif %}
+            <li class="page-item active"><span class="page-link bg-primary border-primary">{{ page_obj.number }}</span></li>
+            {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link bg-dark text-white border-secondary" href="?page={{ page_obj.next_page_number }}&mode={{ mode }}&category={{ category }}&severity={{ severity }}&search={{ search }}">Next</a></li>
+            {% endif %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

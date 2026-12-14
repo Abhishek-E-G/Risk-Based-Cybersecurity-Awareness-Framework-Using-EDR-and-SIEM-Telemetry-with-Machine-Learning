@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}SIEM / EDR Integrations - CyberAware{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-plug me-2"></i>SIEM & EDR Integrations</h2>
+        <p class="text-muted small mb-0">Manage Wazuh Manager API and Wazuh Indexer / OpenSearch connectivity.</p>
+    </div>
+    <a href="{% url 'integrations:create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i> Add Integration Source
+    </a>
+</div>
+
+<div class="row g-4">
+    {% for cfg in configs %}
+    <div class="col-lg-6">
+        <div class="soc-card h-100 p-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h4 class="text-white mb-1">{{ cfg.display_name }}</h4>
+                    <span class="badge bg-dark border border-secondary">{{ cfg.get_integration_type_display }}</span>
+                </div>
+                <div>
+                    {% if cfg.connection_status == 'CONNECTED' %}
+                        <span class="badge bg-success py-2 px-3"><span class="pulse-online me-1"></span> Connected</span>
+                    {% elif cfg.connection_status == 'DISCONNECTED' %}
+                        <span class="badge bg-danger py-2 px-3">Disconnected</span>
+                    {% elif cfg.connection_status == 'ERROR' %}
+                        <span class="badge bg-warning text-dark py-2 px-3">Error</span>
+                    {% else %}
+                        <span class="badge bg-secondary py-2 px-3">Untested</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="text-muted small mb-2"><strong>API Endpoint:</strong> <code>{{ cfg.endpoint_url }}</code></div>
+            <div class="text-muted small mb-2"><strong>Credentials Ref:</strong> <code>{{ cfg.authentication_reference }}</code> (Environment Secure)</div>
+            <div class="text-muted small mb-2"><strong>SSL Verification:</strong> {{ cfg.verify_ssl|yesno:"Enabled,Disabled (Lab Mode)" }}</div>
+            <div class="text-muted small mb-3"><strong>Last Sync:</strong> {{ cfg.last_successful_sync|date:"M d, Y H:i:s"|default:"Never" }}</div>
+
+            {% if cfg.last_error_summary %}
+            <div class="alert alert-danger p-2 small mb-3">
+                <i class="bi bi-exclamation-octagon me-1"></i> {{ cfg.last_error_summary }}
+            </div>
+            {% endif %}
+
+            <div class="d-flex gap-2 mt-auto pt-3 border-top border-secondary">
+                <a href="{% url 'integrations:test_connection' cfg.pk %}" class="btn btn-sm btn-outline-info">
+                    <i class="bi bi-arrow-repeat me-1"></i> Test Connectivity
+                </a>
+                <a href="{% url 'integrations:edit' cfg.pk %}" class="btn btn-sm btn-outline-light">
+                    <i class="bi bi-gear me-1"></i> Edit
+                </a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="soc-card p-5 text-center">
+            <i class="bi bi-server text-muted display-4"></i>
+            <h5 class="text-white mt-3">No SIEM Integrations Configured</h5>
+            <p class="text-muted small">Configure Wazuh Manager API endpoint to ingest real-time endpoint alerts.</p>
+            <a href="{% url 'integrations:create' %}" class="btn btn-primary mt-2">Add Wazuh Manager Integration</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+

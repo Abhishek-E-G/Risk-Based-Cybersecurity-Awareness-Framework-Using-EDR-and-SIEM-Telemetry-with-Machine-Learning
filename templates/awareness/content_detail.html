@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}{{ content.title }} - Awareness Training{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-primary">{{ content.category.name }}</span>
+            <span class="badge bg-secondary">{{ content.get_difficulty_level_display }}</span>
+            <span class="text-muted small"><i class="bi bi-clock me-1"></i>~{{ content.estimated_duration }} mins</span>
+        </div>
+        <h2 class="text-white mb-0">{{ content.title }}</h2>
+    </div>
+    <a href="{% url 'awareness:dashboard' %}" class="btn btn-secondary">Back to Awareness Center</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <!-- Main Courseware Content -->
+        <div class="soc-card p-4 mb-4">
+            <div class="border-bottom border-secondary pb-3 mb-4">
+                <h5 class="text-info mb-2"><i class="bi bi-flag me-2"></i>Learning Objectives</h5>
+                <div class="text-light small" style="white-space: pre-line;">{{ content.learning_objectives }}</div>
+            </div>
+
+            <div class="content-body text-light mb-4" style="line-height: 1.7; font-size: 1.05rem; white-space: pre-line;">
+                {{ content.content_body }}
+            </div>
+
+            <div class="p-3 bg-dark rounded border border-info mb-4">
+                <h6 class="text-info mb-2"><i class="bi bi-shield-check me-2"></i>Recommended Immediate Actions</h6>
+                <div class="text-white small" style="white-space: pre-line;">{{ content.recommended_actions }}</div>
+            </div>
+
+            <div class="text-center pt-3 border-top border-secondary d-flex justify-content-center gap-2 flex-wrap">
+                {% if not is_security_staff %}
+                    {% if quiz %}
+                    <a href="{% url 'training:quiz_take' quiz.pk %}" class="btn btn-success btn-lg px-5">
+                        <i class="bi bi-patch-question me-2"></i> Proceed to Knowledge Assessment Quiz
+                    </a>
+                    {% else %}
+                    <a href="{% url 'training:quiz_take' content.pk %}" class="btn btn-success btn-lg px-5">
+                        <i class="bi bi-patch-question me-2"></i> Take Knowledge Assessment Quiz
+                    </a>
+                    {% endif %}
+                {% else %}
+                <a href="{% url 'awareness:add_question' content.pk %}" class="btn btn-outline-info btn-lg">
+                    <i class="bi bi-plus-circle me-1"></i> Add Question
+                </a>
+                <a href="{% url 'awareness:edit_module' content.pk %}" class="btn btn-outline-warning btn-lg">
+                    <i class="bi bi-pencil me-1"></i> Edit Module
+                </a>
+                <a href="{% url 'awareness:delete_module' content.pk %}" class="btn btn-outline-danger btn-lg">
+                    <i class="bi bi-trash me-1"></i> Delete
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if is_security_staff and quiz %}
+        <!-- Quiz Questions (staff only) -->
+        <div class="soc-card mb-4">
+            <div class="soc-card-header">
+                <span><i class="bi bi-patch-question me-2 text-warning"></i>Quiz Questions ({{ quiz_questions|length }}) &middot; Pass mark {{ quiz.passing_score|floatformat:0 }}%</span>
+                <span class="d-flex gap-2">
+                    <a href="{% url 'awareness:add_question' content.pk %}" class="btn btn-sm btn-outline-info"><i class="bi bi-plus-circle me-1"></i> Add</a>
+                    <a href="{% url 'awareness:edit_module' content.pk %}" class="btn btn-sm btn-outline-warning"><i class="bi bi-pencil me-1"></i> Edit Questions</a>
+                </span>
+            </div>
+            <div class="p-3">
+                {% for q in quiz_questions %}
+                <div class="p-3 mb-3 rounded bg-dark border border-secondary">
+                    <div class="text-white mb-2"><span class="badge bg-primary me-2">Q{{ forloop.counter }}</span>{{ q.question_text }}</div>
+                    <ul class="list-unstyled mb-2 small">
+                        {% for opt in q.options.all %}
+                        <li class="{% if opt.is_correct %}text-success fw-bold{% else %}text-light{% endif %}">
+                            {% if opt.is_correct %}<i class="bi bi-check-circle-fill me-1"></i>{% else %}<i class="bi bi-circle me-1 text-muted"></i>{% endif %}{{ opt.option_text }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="small text-muted"><strong>Explanation:</strong> {{ q.explanation }}</div>
+                </div>
+                {% empty %}
+                <p class="text-muted text-center mb-0">No questions yet. Use "Add" to create the first one.</p>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Sidebar Metadata & Assignment Info -->
+    <div class="col-lg-4">
+        {% if assignment %}
+        <div class="soc-card p-3 mb-4">
+            <h6 class="text-white mb-2"><i class="bi bi-clipboard-check me-2 text-warning"></i>Your Assignment Status</h6>
+            <div class="mb-2">
+                Status:
+                <span class="badge {% if assignment.status == 'COMPLETED' %}bg-success{% elif assignment.status == 'IN_PROGRESS' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">
+                    {{ assignment.get_status_display }}
+                </span>
+            </div>
+            <div class="small text-muted mb-2">Assigned On: {{ assignment.assigned_at|date:"M d, Y" }}</div>
+            <div class="p-2 bg-dark rounded border border-secondary small text-muted">
+                <strong>Why was this assigned?</strong>
+                <p class="mb-0 mt-1">{{ assignment.assignment_reason }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="soc-card p-3">
+            <h6 class="text-white mb-2"><i class="bi bi-info-circle me-2 text-primary"></i>Module Verification</h6>
+            <p class="text-muted small">
+                Upon passing the knowledge assessment quiz (70%+ required), this module will be registered in PostgreSQL as completed, updating behavioral outcome analytics.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

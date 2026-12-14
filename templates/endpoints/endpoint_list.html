@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Monitored Endpoints - CyberAware{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-display me-2"></i>Monitored Endpoints</h2>
+        <p class="text-muted small mb-0">Endpoints reporting telemetry via Wazuh Agent, Sysmon, or simulation channels.</p>
+    </div>
+    {% if is_security_admin %}
+    <a href="{% url 'endpoints:create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i> Enroll Endpoint
+    </a>
+    {% endif %}
+</div>
+
+<!-- Filter Bar -->
+<div class="soc-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-auto">
+            <span class="text-muted small">Status Filter:</span>
+        </div>
+        <div class="col-auto">
+            <a href="{% url 'endpoints:list' %}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+            <a href="?status=ACTIVE" class="btn btn-sm {% if status_filter == 'ACTIVE' %}btn-success{% else %}btn-outline-secondary{% endif %}">Active</a>
+            <a href="?status=DISCONNECTED" class="btn btn-sm {% if status_filter == 'DISCONNECTED' %}btn-danger{% else %}btn-outline-secondary{% endif %}">Disconnected</a>
+            <a href="?status=PENDING" class="btn btn-sm {% if status_filter == 'PENDING' %}btn-warning{% else %}btn-outline-secondary{% endif %}">Pending</a>
+        </div>
+    </form>
+</div>
+
+<div class="soc-card">
+    <div class="table-responsive">
+        <table class="table table-soc table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Hostname</th>
+                    <th>Agent ID</th>
+                    <th>Operating System</th>
+                    <th>IP Address</th>
+                    <th>Assigned User</th>
+                    <th>Status</th>
+                    <th>Source</th>
+                    <th>Last Seen</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ep in endpoints %}
+                <tr>
+                    <td><strong><a href="{% url 'endpoints:detail' ep.pk %}" class="text-info text-decoration-none">{{ ep.hostname }}</a></strong></td>
+                    <td><code>{{ ep.agent_id }}</code></td>
+                    <td>{{ ep.operating_system }}</td>
+                    <td>{{ ep.ip_address|default:"-" }}</td>
+                    <td>{{ ep.assigned_user.username|default:"Unassigned / Shared" }}</td>
+                    <td>
+                        {% if ep.status == 'ACTIVE' %}
+                            <span class="badge bg-success"><span class="pulse-online me-1"></span> Active</span>
+                        {% elif ep.status == 'DISCONNECTED' %}
+                            <span class="badge bg-danger">Disconnected</span>
+                        {% else %}
+                            <span class="badge bg-secondary">{{ ep.get_status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge bg-dark border border-secondary">{{ ep.get_telemetry_source_display }}</span></td>
+                    <td>{{ ep.last_seen|date:"M d, H:i:s"|default:"Never" }}</td>
+                    <td>
+                        <a href="{% url 'endpoints:detail' ep.pk %}" class="btn btn-sm btn-outline-info">
+                            <i class="bi bi-eye"></i> Details
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9" class="text-center py-4 text-muted">No monitored endpoints found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

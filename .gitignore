@@ -1,0 +1,19 @@
+*.pyc
+__pycache__/
+*.sqlite3
+*.log
+.env
+.venv/
+env/
+venv/
+*.pkl
+*.joblib
+!ml_engine/models/artifacts/.gitkeep
+staticfiles/
+media/
+.pytest_cache/
+
+
+# Database backups / local data (may contain private telemetry)
+*.sqlite3*
+db.sqlite3.bak*

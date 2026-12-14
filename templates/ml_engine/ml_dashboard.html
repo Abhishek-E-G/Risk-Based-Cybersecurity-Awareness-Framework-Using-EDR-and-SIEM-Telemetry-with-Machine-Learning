@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% block title %}ML Anomaly Pipeline - CyberAware{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-cpu me-2 text-success"></i>Machine Learning Anomaly Detection Pipeline</h2>
+        <p class="text-muted small mb-0">Unsupervised behavioral anomaly modeling with Scikit-learn Isolation Forest, model versioning, and validation metrics.</p>
+    </div>
+    {% if is_security_admin %}
+    <form method="post" action="{% url 'ml_engine:train' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success">
+            <i class="bi bi-play-circle me-1"></i> Retrain & Activate Isolation Forest
+        </button>
+    </form>
+    {% endif %}
+</div>
+
+<!-- Active Model Status Card -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="soc-card h-100 p-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <h5 class="text-white mb-0"><i class="bi bi-check2-circle text-success me-2"></i>Active Production Model</h5>
+                {% if active_version %}
+                    <span class="badge bg-success py-2 px-3">ACTIVE v{{ active_version.version }}</span>
+                {% else %}
+                    <span class="badge bg-danger py-2 px-3">NO ACTIVE MODEL</span>
+                {% endif %}
+            </div>
+
+            {% if active_version %}
+            <table class="table table-sm table-soc">
+                <tbody>
+                    <tr><td class="text-muted">Model Name</td><td><strong>{{ active_version.model_name }}</strong></td></tr>
+                    <tr><td class="text-muted">Algorithm</td><td>{{ active_version.algorithm }}</td></tr>
+                    <tr><td class="text-muted">Feature Schema</td><td><code>{{ active_version.feature_schema_version }}</code> (12 Dimensions)</td></tr>
+                    <tr><td class="text-muted">Training Dataset</td><td>{{ active_version.training_dataset_reference }}</td></tr>
+                    <tr><td class="text-muted">Training Samples</td><td>{{ active_version.sample_count }} vectors</td></tr>
+                    <tr><td class="text-muted">Artifact File Status</td><td>
+                        {% if artifact_exists %}
+                            <span class="text-success"><i class="bi bi-hdd-fill me-1"></i> Persisted ({{ active_version.artifact_path|truncatechars:45 }})</span>
+                        {% else %}
+                            <span class="text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i> Missing Artifact File</span>
+                        {% endif %}
+                    </td></tr>
+                    <tr><td class="text-muted">Trained On</td><td>{{ active_version.created_at|date:"Y-m-d H:i:s" }}</td></tr>
+                </tbody>
+            </table>
+            {% else %}
+            <div class="alert alert-warning">
+                No Isolation Forest model has been trained yet. Click the button above to train model v1.0.0.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Evaluation Validation Metrics -->
+    <div class="col-lg-6">
+        <div class="soc-card h-100 p-4">
+            <h5 class="text-white mb-3"><i class="bi bi-bar-chart-steps text-info me-2"></i>Validation & Evaluation Metrics</h5>
+            {% if eval_record %}
+            <div class="row g-2 text-center mb-3">
+                <div class="col-3">
+                    <div class="p-2 bg-dark rounded border border-secondary">
+                        <div class="fs-5 text-primary fw-bold">{{ eval_record.precision|floatformat:3|default:"N/A" }}</div>
+                        <div class="text-muted small">Precision</div>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="p-2 bg-dark rounded border border-secondary">
+                        <div class="fs-5 text-info fw-bold">{{ eval_record.recall|floatformat:3|default:"N/A" }}</div>
+                        <div class="text-muted small">Recall</div>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="p-2 bg-dark rounded border border-secondary">
+                        <div class="fs-5 text-success fw-bold">{{ eval_record.f1_score|floatformat:3|default:"N/A" }}</div>
+                        <div class="text-muted small">F1-Score</div>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="p-2 bg-dark rounded border border-secondary">
+                        <div class="fs-5 text-warning fw-bold">{{ eval_record.false_positive_rate|floatformat:3|default:"N/A" }}</div>
+                        <div class="text-muted small">FPR</div>
+                    </div>
+                </div>
+            </div>
+
+            <h6 class="text-white small mb-1">Confusion Matrix (Validation Test Split)</h6>
+            <div class="p-3 bg-dark rounded border border-secondary text-info small mb-3">
+                <pre class="mb-0"><code>TN: {{ eval_record.confusion_matrix.tn }}   |   FP: {{ eval_record.confusion_matrix.fp }}
+FN: {{ eval_record.confusion_matrix.fn }}   |   TP: {{ eval_record.confusion_matrix.tp }}</code></pre>
+            </div>
+            <div class="text-muted small">{{ eval_record.notes }}</div>
+            {% else %}
+            <p class="text-muted py-4 text-center">No validation evaluation recorded for current active model.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 12-Dimensional Feature Schema Spec -->
+<div class="soc-card mb-4">
+    <div class="soc-card-header">
+        <span><i class="bi bi-list-check me-2"></i>Active Behavioral Feature Schema (12 Features)</span>
+        <code>v1_12features</code>
+    </div>
+    <div class="p-3">
+        <div class="row g-2">
+            {% for f_name in feature_names %}
+            <div class="col-md-4 col-sm-6">
+                <div class="p-2 bg-dark rounded border border-secondary small text-white">
+                    <i class="bi bi-tag-fill text-info me-2"></i><code>{{ f_name }}</code>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Model Version History -->
+<div class="soc-card">
+    <div class="soc-card-header">
+        <span><i class="bi bi-clock-history me-2"></i>Model Version Registry</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-soc table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Version</th>
+                    <th>Model Name</th>
+                    <th>Algorithm</th>
+                    <th>Sample Count</th>
+                    <th>State</th>
+                    <th>Created</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ver in all_versions %}
+                <tr>
+                    <td><code>v{{ ver.version }}</code></td>
+                    <td><strong>{{ ver.model_name }}</strong></td>
+                    <td>{{ ver.algorithm }}</td>
+                    <td>{{ ver.sample_count }} vectors</td>
+                    <td>
+                        {% if ver.is_active %}<span class="badge bg-success">Active Production</span>
+                        {% else %}<span class="badge bg-secondary">Archived</span>{% endif %}
+                    </td>
+                    <td>{{ ver.created_at|date:"M d, Y H:i" }}</td>
+                    <td>
+                        {% if not ver.is_active and is_security_admin %}
+                        <a href="{% url 'ml_engine:activate' ver.pk %}" class="btn btn-sm btn-outline-primary">
+                            Activate
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">No model versions registered in database.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

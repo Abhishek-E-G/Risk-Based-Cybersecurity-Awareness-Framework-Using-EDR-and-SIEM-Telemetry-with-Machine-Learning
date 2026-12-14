@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Delete Rule - {{ rule.rule_code }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="soc-card border-danger">
+            <div class="soc-card-header text-danger">
+                <span><i class="bi bi-trash me-2"></i>Confirm Rule Deletion</span>
+                <a href="{% url 'correlation:rules' %}" class="btn btn-sm btn-outline-secondary">Cancel</a>
+            </div>
+            <div class="p-4">
+                <p class="text-light">
+                    Are you sure you want to delete correlation rule
+                    <code>{{ rule.rule_code }}</code> (<strong>{{ rule.name }}</strong>)?
+                </p>
+                <p class="text-muted small mb-4">
+                    Existing incidents previously created by this rule will remain in the database for audit history.
+                </p>
+                <form method="post" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash me-1"></i> Yes, Delete Rule
+                    </button>
+                    <a href="{% url 'correlation:rules' %}" class="btn btn-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

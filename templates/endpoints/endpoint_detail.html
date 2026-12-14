@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% block title %}{{ endpoint.hostname }} - Endpoint Details{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-display me-2 text-info"></i>{{ endpoint.hostname }}</h2>
+        <p class="text-muted small mb-0">Agent ID: <code>{{ endpoint.agent_id }}</code> | OS: {{ endpoint.operating_system }}</p>
+    </div>
+    <div>
+        {% if is_security_admin %}
+        <a href="{% url 'endpoints:edit' endpoint.pk %}" class="btn btn-outline-light me-2">
+            <i class="bi bi-pencil me-1"></i> Edit Endpoint
+        </a>
+        {% endif %}
+        <a href="{% url 'endpoints:list' %}" class="btn btn-secondary">Back to List</a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">Connection Status</div>
+            <div class="mt-2">
+                {% if endpoint.status == 'ACTIVE' %}
+                    <span class="badge bg-success fs-6"><span class="pulse-online me-1"></span> Connected / Active</span>
+                {% else %}
+                    <span class="badge bg-danger fs-6">{{ endpoint.get_status_display }}</span>
+                {% endif %}
+            </div>
+            <div class="text-muted small mt-2">Last Seen: {{ endpoint.last_seen|date:"M d, Y H:i:s"|default:"Never" }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">Assigned Identity</div>
+            <div class="mt-2 text-white fw-bold fs-5">
+                {{ endpoint.assigned_user.username|default:"Unassigned / Shared Workstation" }}
+            </div>
+            <div class="text-muted small mt-2">Department: {{ endpoint.assigned_user.department.name|default:"N/A" }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">Latest Evaluated Risk</div>
+            <div class="mt-2">
+                {% if latest_risk %}
+                    <span class="badge {% if latest_risk.risk_level == 'CRITICAL' %}badge-critical{% elif latest_risk.risk_level == 'HIGH' %}badge-high{% elif latest_risk.risk_level == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %} fs-6">
+                        {{ latest_risk.risk_score }} / 100 ({{ latest_risk.get_risk_level_display }})
+                    </span>
+                    <div class="text-muted small mt-2">Method: {{ latest_risk.get_assessment_method_display }}</div>
+                {% else %}
+                    <span class="text-muted">No Risk Assessment on Record</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Recent Events -->
+    <div class="col-lg-7">
+        <div class="soc-card">
+            <div class="soc-card-header">
+                <span><i class="bi bi-activity me-2 text-info"></i>Recent Endpoint Events</span>
+                <span class="badge bg-secondary">{{ recent_events|length }} Recent</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-soc table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Event Type</th>
+                            <th>Category</th>
+                            <th>Severity</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ev in recent_events %}
+                        <tr>
+                            <td>{{ ev.event_timestamp|date:"H:i:s" }}</td>
+                            <td><code>{{ ev.event_type }}</code></td>
+                            <td>{{ ev.get_event_category_display }}</td>
+                            <td>
+                                <span class="badge {% if ev.severity == 'CRITICAL' %}badge-critical{% elif ev.severity == 'HIGH' %}badge-high{% elif ev.severity == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}">
+                                    {{ ev.severity }}
+                                </span>
+                            </td>
+                            <td class="small text-truncate" style="max-width: 180px;">
+                                {{ ev.process_name|default:ev.url|default:ev.source_event_id }}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">No telemetry events logged on this host.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Incidents -->
+    <div class="col-lg-5">
+        <div class="soc-card">
+            <div class="soc-card-header">
+                <span><i class="bi bi-shield-exclamation me-2 text-warning"></i>Host Incident History</span>
+            </div>
+            <div class="p-3">
+                {% for inc in incidents %}
+                <div class="p-3 mb-2 rounded bg-dark border border-secondary">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <a href="{% url 'incidents:detail' inc.pk %}" class="fw-bold text-info text-decoration-none">
+                            {{ inc.incident_key }}
+                        </a>
+                        <span class="badge {% if inc.severity == 'CRITICAL' %}badge-critical{% elif inc.severity == 'HIGH' %}badge-high{% elif inc.severity == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}">
+                            {{ inc.severity }}
+                        </span>
+                    </div>
+                    <div class="text-white small fw-semibold">{{ inc.title }}</div>
+                    <div class="text-muted small mt-1">Rule: <code>{{ inc.correlation_rule }}</code> | Risk: {{ inc.risk_score }}/100</div>
+                </div>
+                {% empty %}
+                <p class="text-muted text-center py-3 mb-0">No security incidents attributed to this endpoint.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

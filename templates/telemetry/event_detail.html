@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Security Event Details - {{ event.source_event_id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-file-earmark-text me-2 text-info"></i>Security Event Evidence</h2>
+        <p class="text-muted small mb-0">Source ID: <code>{{ event.source_event_id }}</code> | Type: <code>{{ event.event_type }}</code></p>
+    </div>
+    <a href="{% url 'telemetry:list' %}" class="btn btn-secondary">Back to Event Stream</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="soc-card h-100 p-4">
+            <h5 class="text-white mb-3">Normalized Telemetry Metadata</h5>
+            <table class="table table-sm table-soc">
+                <tbody>
+                    <tr><td class="text-muted">Event Timestamp</td><td>{{ event.event_timestamp|date:"Y-m-d H:i:s.u" }}</td></tr>
+                    <tr><td class="text-muted">Ingestion Timestamp</td><td>{{ event.ingestion_timestamp|date:"Y-m-d H:i:s" }}</td></tr>
+                    <tr><td class="text-muted">Source Provider</td><td>{{ event.source_type }}</td></tr>
+                    <tr><td class="text-muted">Data Class</td><td>{% if event.is_simulated %}<span class="badge badge-sim">SIMULATION</span>{% else %}<span class="badge badge-live">LIVE TELEMETRY</span>{% endif %}</td></tr>
+                    <tr><td class="text-muted">Event Category</td><td>{{ event.get_event_category_display }}</td></tr>
+                    <tr><td class="text-muted">Severity</td><td><span class="badge {% if event.severity == 'CRITICAL' %}badge-critical{% elif event.severity == 'HIGH' %}badge-high{% elif event.severity == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}">{{ event.severity }}</span></td></tr>
+                    <tr><td class="text-muted">Username</td><td><strong>{{ event.username|default:"N/A" }}</strong></td></tr>
+                    <tr><td class="text-muted">Endpoint Hostname</td><td>{{ event.endpoint.hostname|default:"N/A" }}</td></tr>
+                    <tr><td class="text-muted">Source IP</td><td>{{ event.source_ip|default:"-" }}</td></tr>
+                    <tr><td class="text-muted">Destination IP</td><td>{{ event.destination_ip|default:"-" }}</td></tr>
+                    <tr><td class="text-muted">URL / Domain</td><td>{{ event.url|default:"-" }}</td></tr>
+                    <tr><td class="text-muted">Process Name</td><td><code>{{ event.process_name|default:"-" }}</code></td></tr>
+                    <tr><td class="text-muted">File Path</td><td><code>{{ event.file_path|default:"-" }}</code></td></tr>
+                    <tr><td class="text-muted">Detection Rule ID</td><td><code>{{ event.rule_id|default:"-" }}</code></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="soc-card h-100 p-4">
+            <h5 class="text-white mb-3">Raw & Parsed Reference Structure</h5>
+            <div class="mb-3">
+                <span class="text-muted small fw-semibold">Normalized Payload Metadata</span>
+                <pre class="bg-dark p-3 rounded text-info small border border-secondary mt-1" style="max-height: 200px; overflow-y: auto;"><code>{{ event.normalized_data|pprint }}</code></pre>
+            </div>
+            <div>
+                <span class="text-muted small fw-semibold">Raw Original Event Reference</span>
+                <pre class="bg-dark p-3 rounded text-white-50 small border border-secondary mt-1" style="max-height: 250px; overflow-y: auto;"><code>{{ event.raw_event_reference|pprint }}</code></pre>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

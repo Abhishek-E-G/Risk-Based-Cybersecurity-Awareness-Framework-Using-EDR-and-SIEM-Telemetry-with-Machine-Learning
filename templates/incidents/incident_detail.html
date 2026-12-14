@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+{% block title %}{{ incident.incident_key }} - Incident Detail{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h2 class="text-white mb-0">{{ incident.incident_key }}: {{ incident.title }}</h2>
+            {% if incident.is_simulated %}<span class="badge badge-sim">SIMULATION</span>{% else %}<span class="badge badge-live">LIVE</span>{% endif %}
+        </div>
+        <p class="text-muted small mb-0">Correlation Rule: <code>{{ incident.correlation_rule }}</code> | Incident Type: {{ incident.incident_type }}</p>
+    </div>
+    <a href="{% url 'incidents:list' %}" class="btn btn-secondary">Back to Incident Stream</a>
+</div>
+
+<!-- Key Metric Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">Aggregated Risk Score</div>
+            <div class="d-flex align-items-baseline gap-2 mt-2">
+                <span class="soc-stat-val {% if incident.risk_score >= 75 %}text-danger{% elif incident.risk_score >= 50 %}text-warning{% elif incident.risk_score >= 25 %}text-info{% else %}text-success{% endif %}">
+                    {{ incident.risk_score|floatformat:1 }}
+                </span>
+                <span class="text-muted">/ 100</span>
+            </div>
+            <div class="small text-muted mt-2">
+                Rule: <strong>{{ incident.rule_score|floatformat:1 }}</strong> |
+                ML Anomaly: <strong>{{ incident.ml_anomaly_score|default:"N/A" }}</strong>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">Severity & Status</div>
+            <div class="mt-2">
+                <span class="badge {% if incident.severity == 'CRITICAL' %}badge-critical{% elif incident.severity == 'HIGH' %}badge-high{% elif incident.severity == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %} fs-6">
+                    {{ incident.severity }}
+                </span>
+                <span class="badge bg-secondary fs-6 ms-2">{{ incident.get_status_display }}</span>
+            </div>
+            <div class="text-muted small mt-2">Assigned: {{ incident.assigned_analyst.username|default:"Unassigned" }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">Attributed Identity</div>
+            <div class="mt-2 text-white fw-bold fs-5">
+                {{ incident.user.username|default:"Unattributed Session" }}
+            </div>
+            <div class="text-muted small mt-2">
+                <i class="bi bi-shield-check text-info"></i> Direct OS Logon Evidence (IP never used alone)
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="soc-card p-3 h-100">
+            <div class="soc-stat-label">Observation Window</div>
+            <div class="small text-white mt-2">First: {{ incident.first_seen|date:"M d, H:i:s" }}</div>
+            <div class="small text-white">Last: {{ incident.last_seen|date:"M d, H:i:s" }}</div>
+            <div class="text-muted small mt-1">Host: {{ incident.endpoint.hostname|default:"N/A" }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Chronological Correlated Event Timeline -->
+    <div class="col-lg-7">
+        <div class="soc-card">
+            <div class="soc-card-header">
+                <span><i class="bi bi-diagram-3 me-2 text-info"></i>Chronological Correlated Evidence Timeline</span>
+                <span class="badge bg-secondary">{{ incident_events|length }} Events</span>
+            </div>
+            <div class="p-4">
+                <div class="timeline">
+                    {% for ie in incident_events %}
+                    <div class="p-3 mb-3 rounded bg-dark border border-secondary">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="badge bg-primary">{{ ie.role_in_sequence }}</span>
+                            <small class="text-muted">{{ ie.event.event_timestamp|date:"Y-m-d H:i:s" }}</small>
+                        </div>
+                        <div class="text-white fw-bold mt-1">
+                            {{ ie.event.event_type }} &bull; {{ ie.event.get_event_category_display }}
+                        </div>
+                        <div class="text-muted small mt-1">
+                            {% if ie.event.process_name %}<div>Process: <code>{{ ie.event.process_name }}</code></div>{% endif %}
+                            {% if ie.event.url %}<div>Target URL: <code>{{ ie.event.url }}</code></div>{% endif %}
+                            {% if ie.event.file_path %}<div>File Dropped: <code>{{ ie.event.file_path }}</code></div>{% endif %}
+                            <div>Severity: <span class="badge {% if ie.event.severity == 'CRITICAL' %}badge-critical{% elif ie.event.severity == 'HIGH' %}badge-high{% elif ie.event.severity == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}">{{ ie.event.severity }}</span> | Host: {{ ie.event.endpoint.hostname }}</div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center py-4">No supporting events linked.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contributing Risk Factors & Awareness -->
+    <div class="col-lg-5">
+        <!-- Explainable Risk Factors -->
+        <div class="soc-card mb-4">
+            <div class="soc-card-header">
+                <span><i class="bi bi-pie-chart me-2 text-danger"></i>Explainable Contributing Risk Factors</span>
+            </div>
+            <div class="p-3">
+                {% for f in risk_factors %}
+                <div class="p-2 mb-2 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white small fw-bold">{{ f.factor_name }}</div>
+                        <div class="text-muted small">{{ f.description }}</div>
+                    </div>
+                    <span class="badge bg-danger fs-6">+{{ f.contribution|floatformat:1 }} pts</span>
+                </div>
+                {% empty %}
+                <p class="text-muted small text-center py-3 mb-0">No discrete risk factors attributed.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Recommended Awareness Modules -->
+        <div class="soc-card mb-4">
+            <div class="soc-card-header">
+                <span><i class="bi bi-mortarboard me-2 text-success"></i>Triggered Awareness Interventions</span>
+            </div>
+            <div class="p-3">
+                {% for a in awareness_assignments %}
+                <div class="p-3 mb-2 rounded bg-dark border border-secondary">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="text-white fw-semibold">{{ a.content.title }}</div>
+                        <span class="badge {% if a.status == 'COMPLETED' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                            {{ a.get_status_display }}
+                        </span>
+                    </div>
+                    <div class="text-muted small mt-1">User: <strong>{{ a.user.username }}</strong></div>
+                    <div class="text-muted small mt-1">Reason: {{ a.assignment_reason|truncatewords:15 }}</div>
+                    <a href="{% url 'awareness:content_detail' a.content.pk %}" class="btn btn-sm btn-outline-info mt-2">
+                        View Training Module & Quiz
+                    </a>
+                </div>
+                {% empty %}
+                <p class="text-muted small text-center py-3 mb-0">No awareness modules mapped yet.</p>
+                {% endfor %}
+
+                <!-- Send Awareness to Incident User -->
+                <div class="mt-3 pt-3 border-top border-secondary">
+                    {% if incident.user %}
+                    <h6 class="text-white small mb-2">
+                        <i class="bi bi-send-check text-info me-1"></i>Send Awareness to <strong>{{ incident.user.username }}</strong>
+                    </h6>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="send_awareness">
+                        <div class="mb-2">
+                            <select name="content_id" class="form-select form-select-sm" required>
+                                {% for c in available_contents %}
+                                <option value="{{ c.pk }}">{{ c.title }} ({{ c.category.name }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" name="assignment_reason" class="form-control form-control-sm" placeholder="Optional guidance note for {{ incident.user.username }}...">
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-success w-100">
+                            <i class="bi bi-send me-1"></i> Send Awareness Module to {{ incident.user.username }}
+                        </button>
+                    </form>
+                    {% else %}
+                    <div class="text-muted small mb-2">No user attributed to this incident.</div>
+                    <a href="{% url 'awareness:assign' %}" class="btn btn-sm btn-outline-info w-100">
+                        <i class="bi bi-send-check me-1"></i> Assign Awareness Manually
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Incident Status (simple control) -->
+        <div class="soc-card mb-4">
+            <div class="soc-card-header">
+                <span><i class="bi bi-toggles me-2 text-primary"></i>Incident Status</span>
+                <span class="badge {% if incident.status == 'RESOLVED' or incident.status == 'FALSE_POSITIVE' %}bg-success{% elif incident.status == 'INVESTIGATING' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">{{ incident.get_status_display }}</span>
+            </div>
+            <div class="p-3">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_status">
+                    <select name="status" class="form-select mb-2">
+                        {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if value == incident.status %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check-circle me-1"></i> Update Status</button>
+                </form>
+            </div>
+        </div>
+
+        {% comment %} Investigation & Resolution Controls hidden (remove this comment wrapper to restore)
+        <!-- Investigation Notes & Resolution Controls -->
+        <div class="soc-card">
+            <div class="soc-card-header">
+                <span><i class="bi bi-pencil-square me-2 text-primary"></i>Investigation & Resolution Controls</span>
+            </div>
+            <div class="p-3">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <label class="form-label text-muted small">Incident Status</label>
+                        {{ form.status }}
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label text-muted small">Severity</label>
+                        {{ form.severity }}
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label text-muted small">Assigned Analyst</label>
+                        {{ form.assigned_analyst }}
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label text-muted small">Analyst Investigation Notes</label>
+                        {{ form.investigation_notes }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Resolution Summary</label>
+                        {{ form.resolution_summary }}
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check-circle me-1"></i> Update Incident Records
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endcomment %}
+    </div>
+</div>
+{% endblock %}
+

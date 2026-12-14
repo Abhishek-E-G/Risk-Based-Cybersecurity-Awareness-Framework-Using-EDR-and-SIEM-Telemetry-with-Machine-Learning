@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Sign In - CyberAware Framework{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 75vh;">
+    <div class="col-md-5 col-lg-4">
+        <div class="soc-card p-4">
+            <div class="text-center mb-4">
+                <i class="bi bi-shield-lock-fill text-primary display-4"></i>
+                <h3 class="mt-2 text-white">Framework Sign In</h3>
+                <p class="text-muted small">Risk-Based Cybersecurity Awareness & EDR/SIEM Telemetry</p>
+            </div>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label text-white-50">Username</label>
+                    {{ form.username }}
+                </div>
+                <div class="mb-4">
+                    <label class="form-label text-white-50">Password</label>
+                    {{ form.password }}
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Authenticate
+                </button>
+            </form>
+
+            <div class="mt-4 pt-3 border-top border-secondary text-muted small text-center">
+                M.Tech Research Lab Environment &bull; Authorized Access Only
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

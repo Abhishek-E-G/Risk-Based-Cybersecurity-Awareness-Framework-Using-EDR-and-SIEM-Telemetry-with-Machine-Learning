@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% block title %}Cybersecurity Awareness Center{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-mortarboard me-2 text-primary"></i>Personalized Cybersecurity Awareness</h2>
+        <p class="text-muted small mb-0">Risk-driven educational interventions tailored to detected telemetry patterns and behavioral risk factors.</p>
+    </div>
+    {% if is_security_staff %}
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'awareness:category_list' %}" class="btn btn-outline-info">
+            <i class="bi bi-tags me-1"></i> Manage Categories
+        </a>
+        <a href="{% url 'awareness:create_module' %}" class="btn btn-success">
+            <i class="bi bi-plus-square me-1"></i> Create Module &amp; Quiz
+        </a>
+        <a href="{% url 'awareness:assign' %}" class="btn btn-primary">
+            <i class="bi bi-send-check me-1"></i> Send Proactive Training
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Active Assignments Section -->
+<div class="soc-card mb-4">
+    <div class="soc-card-header">
+        <span>
+            <i class="bi bi-bell me-2 text-warning"></i>
+            {% if is_all_view %}Enterprise Training &amp; Completion Tracker{% else %}Active Assigned Learning Modules{% endif %}
+        </span>
+        <div class="d-flex align-items-center gap-2">
+            {% if is_all_view %}
+            <a href="?view=all" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+            <a href="?view=all&status=COMPLETED" class="btn btn-sm {% if status_filter == 'COMPLETED' %}btn-success{% else %}btn-outline-success{% endif %}">Completed</a>
+            <a href="?view=all&status=PENDING" class="btn btn-sm {% if status_filter == 'PENDING' %}btn-warning{% else %}btn-outline-warning{% endif %}">Pending</a>
+            <a href="{% url 'analytics:export_awareness' %}" class="btn btn-sm btn-outline-info">
+                <i class="bi bi-download me-1"></i> Export CSV
+            </a>
+            {% endif %}
+            <span class="badge bg-secondary">{{ assignments|length }} Modules</span>
+        </div>
+    </div>
+
+    {% if is_all_view %}
+    <div class="table-responsive">
+        <table class="table table-soc table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Department</th>
+                    <th>Module</th>
+                    <th>Status</th>
+                    <th>Quiz Score</th>
+                    <th>Assigned On</th>
+                    <th>Completed On</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in assignments %}
+                <tr>
+                    <td><strong>{{ a.user.username }}</strong></td>
+                    <td>{{ a.user.department.name|default:"-" }}</td>
+                    <td>
+                        <a href="{% url 'awareness:content_detail' a.content.pk %}" class="text-info text-decoration-none">
+                            {{ a.content.title }}
+                        </a>
+                        <div class="text-muted small">{{ a.content.category.name }}</div>
+                    </td>
+                    <td>
+                        <span class="badge {% if a.status == 'COMPLETED' %}bg-success{% elif a.status == 'IN_PROGRESS' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">
+                            {{ a.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% with last_attempt=a.quiz_attempts.first %}
+                        {% if last_attempt %}
+                            <span class="fw-bold {% if last_attempt.passed %}text-success{% else %}text-warning{% endif %}">
+                                {{ last_attempt.score|floatformat:1 }}%
+                            </span>
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                        {% endwith %}
+                    </td>
+                    <td><small class="text-muted">{{ a.assigned_at|date:"M d, Y H:i" }}</small></td>
+                    <td>
+                        {% if a.completed_at %}
+                            <small class="text-success">{{ a.completed_at|date:"M d, Y H:i" }}</small>
+                        {% else %}
+                            <small class="text-muted">Not completed</small>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">No awareness assignments match this filter.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-3">
+        <div class="row g-3">
+            {% for a in assignments %}
+            <div class="col-lg-6">
+                <div class="p-3 rounded bg-dark border border-secondary h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge bg-primary">{{ a.content.category.name }}</span>
+                        <span class="badge {% if a.status == 'COMPLETED' %}bg-success{% elif a.status == 'IN_PROGRESS' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">
+                            {{ a.get_status_display }}
+                        </span>
+                    </div>
+
+                    <h5 class="text-white mb-1">{{ a.content.title }}</h5>
+                    <p class="text-muted small mb-2">{{ a.content.summary }}</p>
+
+                    <div class="alert alert-secondary p-2 small mb-3">
+                        <strong><i class="bi bi-shield-exclamation text-danger me-1"></i> Triggering Reason:</strong>
+                        {{ a.assignment_reason }}
+                    </div>
+
+                    <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top border-secondary">
+                        <small class="text-muted">
+                            <i class="bi bi-clock me-1"></i> ~{{ a.content.estimated_duration }} mins &bull; Due: {{ a.due_at|date:"M d, Y"|default:"Open" }}
+                        </small>
+                        <a href="{% url 'awareness:content_detail' a.content.pk %}" class="btn btn-sm {% if a.status == 'COMPLETED' %}btn-outline-success{% else %}btn-primary{% endif %}">
+                            {% if a.status == 'COMPLETED' %}Review Module{% else %}Start Training & Quiz{% endif %}
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center py-4 text-muted">
+                <i class="bi bi-check-circle display-4 text-success d-block mb-2"></i>
+                You have no active high-risk awareness assignments! Keep following secure computing practices.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Full Curriculum Categories -->
+<div class="soc-card">
+    <div class="soc-card-header">
+        <span><i class="bi bi-collection me-2"></i>Enterprise Security Awareness Curriculum</span>
+    </div>
+    <div class="p-4">
+        <div class="row g-4">
+            {% for cat in categories %}
+            <div class="col-md-6 col-lg-4">
+                <div class="p-3 rounded bg-dark border border-secondary h-100">
+                    <h5 class="text-info mb-2">{{ cat.name }}</h5>
+                    <p class="text-muted small mb-3">{{ cat.description }}</p>
+                    <div class="small fw-semibold text-white mb-2">Available Modules:</div>
+                    <ul class="list-unstyled mb-0">
+                        {% for mod in cat.contents.all %}
+                        <li class="mb-2 d-flex justify-content-between align-items-center gap-2">
+                            <a href="{% url 'awareness:content_detail' mod.pk %}" class="text-decoration-none text-light small">
+                                <i class="bi bi-chevron-right text-primary me-1"></i>{{ mod.title }}
+                            </a>
+                            {% if is_security_staff %}
+                            <span class="d-flex gap-1 flex-shrink-0">
+                                <a href="{% url 'awareness:edit_module' mod.pk %}" class="btn btn-sm btn-outline-warning py-0 px-1" title="Edit Module">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{% url 'awareness:delete_module' mod.pk %}" class="btn btn-sm btn-outline-danger py-0 px-1" title="Delete Module">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </span>
+                            {% endif %}
+                        </li>
+                        {% empty %}
+                        <li class="text-muted small">No modules authored yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

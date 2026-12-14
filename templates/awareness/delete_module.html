@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Delete Awareness Module - {{ content.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="soc-card border-danger">
+            <div class="soc-card-header text-danger">
+                <span><i class="bi bi-trash me-2"></i>Confirm Module Deletion</span>
+                <a href="{% url 'awareness:content_detail' content.pk %}" class="btn btn-sm btn-outline-secondary">Cancel</a>
+            </div>
+            <div class="p-4">
+                <p class="text-light">
+                    Are you sure you want to permanently delete the awareness module:
+                    <strong class="text-white">{{ content.title }}</strong>?
+                </p>
+                <p class="text-muted small mb-4">
+                    This will also remove its associated quiz, questions, and user assignment records for this module.
+                </p>
+                <form method="post" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash me-1"></i> Yes, Delete Module
+                    </button>
+                    <a href="{% url 'awareness:content_detail' content.pk %}" class="btn btn-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

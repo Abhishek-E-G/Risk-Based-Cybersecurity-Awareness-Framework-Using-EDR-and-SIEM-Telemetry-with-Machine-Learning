@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Correlation Rules - CyberAware{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-0"><i class="bi bi-diagram-3 me-2 text-info"></i>Detection & Correlation Rules</h2>
+        <p class="text-muted small mb-0">Configurable multi-event correlation rules (Rules A through G) powering incident detection.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'correlation:create_rule' %}" class="btn btn-success">
+            <i class="bi bi-plus-circle me-1"></i> Add Correlation Rule
+        </a>
+    </div>
+</div>
+
+<div class="soc-card">
+    <div class="table-responsive">
+        <table class="table table-soc table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Rule Code</th>
+                    <th>Rule Name</th>
+                    <th>Sliding Window</th>
+                    <th>Threshold</th>
+                    <th>Default Severity</th>
+                    <th>Base Risk Weight</th>
+                    <th>State</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rules %}
+                <tr>
+                    <td><code>{{ r.rule_code }}</code></td>
+                    <td>
+                        <strong class="text-white">{{ r.name }}</strong>
+                        <div class="text-muted small">{{ r.description }}</div>
+                    </td>
+                    <td>{{ r.time_window_minutes }} mins</td>
+                    <td>{{ r.threshold_count }} events</td>
+                    <td><span class="badge bg-secondary">{{ r.default_severity }}</span></td>
+                    <td><span class="text-warning">+{{ r.base_risk_contribution|floatformat:1 }} pts</span></td>
+                    <td>
+                        {% if r.enabled %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-danger">Disabled</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{% url 'correlation:toggle_rule' r.pk %}" class="btn btn-sm {% if r.enabled %}btn-outline-secondary{% else %}btn-outline-success{% endif %}">
+                                {% if r.enabled %}Disable{% else %}Enable{% endif %}
+                            </a>
+                            <a href="{% url 'correlation:edit_rule' r.pk %}" class="btn btn-sm btn-outline-warning" title="Edit Rule">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'correlation:delete_rule' r.pk %}" class="btn btn-sm btn-outline-danger" title="Delete Rule">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No correlation rules configured.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
